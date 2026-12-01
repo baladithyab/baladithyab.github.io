@@ -9,6 +9,15 @@ export interface LabEntry {
 
 export const labs: LabEntry[] = [
   {
+    slug: 'bodyweight-macros',
+    href: '/lab/bodyweight-macros/',
+    title: 'Bodyweight & Macros',
+    category: 'Nutrition',
+    summary:
+      'Estimate daily calories, protein, carbs, and fat for reaching and maintaining a goal weight.',
+    tags: ['Energy Estimates', 'Macro Targets', 'Browser-local'],
+  },
+  {
     slug: 'real-estate-due-diligence',
     href: '/lab/real-estate-due-diligence',
     title: 'Real Estate Due Diligence',
