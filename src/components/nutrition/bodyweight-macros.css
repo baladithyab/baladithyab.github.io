@@ -1,0 +1,405 @@
+.nutrition-lab {
+  --nutrition-sheet: #f4f6ef;
+  --nutrition-panel: #fcfdf9;
+  --nutrition-ink: #1d2b23;
+  --nutrition-muted: #4e5e54;
+  --nutrition-line: #c3ccc0;
+  --nutrition-action: #30563c;
+  --nutrition-result: #19302a;
+  --nutrition-result-text: #f4f8ef;
+  --nutrition-result-muted: #bbcdc2;
+  --nutrition-result-line: #4c665a;
+  --nutrition-protein: #b5de91;
+  --nutrition-carbs: #a9c9e4;
+  --nutrition-fat: #f0ba86;
+
+  height: 100%;
+  overflow: auto;
+  background: var(--nutrition-sheet);
+  color: var(--nutrition-ink);
+  color-scheme: light;
+}
+
+.dark .nutrition-lab {
+  --nutrition-sheet: #131d1a;
+  --nutrition-panel: #1d2925;
+  --nutrition-ink: #edf5eb;
+  --nutrition-muted: #b4c7bc;
+  --nutrition-line: #62776d;
+  --nutrition-action: #355e44;
+  --nutrition-result: #203830;
+  --nutrition-result-line: #5d786a;
+
+  color-scheme: dark;
+}
+
+.nutrition-container {
+  width: min(100%, 71rem);
+  margin-inline: auto;
+  padding: clamp(1.25rem, 4.5vw, 3.25rem);
+}
+
+.nutrition-intro {
+  margin-bottom: clamp(1.5rem, 4vw, 2.5rem);
+}
+
+.nutrition-intro h2 {
+  font-size: clamp(2.15rem, 5.4vw, 4rem);
+  font-weight: 700;
+  letter-spacing: -0.063em;
+  line-height: 1.02;
+  text-wrap: balance;
+}
+
+.nutrition-intro p {
+  max-width: 37rem;
+  margin-top: 0.9rem;
+  color: var(--nutrition-muted);
+  line-height: 1.55;
+}
+
+.nutrition-workspace {
+  display: grid;
+  grid-template-columns: minmax(0, 4fr) minmax(0, 6fr);
+  gap: clamp(0.9rem, 2vw, 1.5rem);
+}
+
+.nutrition-profile,
+.nutrition-results {
+  min-width: 0;
+  padding: clamp(1rem, 3vw, 2rem);
+  border: 1px solid var(--nutrition-line);
+  border-radius: 1.1rem;
+}
+
+#nutrition-results-title {
+  scroll-margin-top: 1rem;
+}
+
+.nutrition-profile {
+  background: var(--nutrition-panel);
+}
+
+.nutrition-profile-heading,
+.nutrition-results-heading {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 0.5rem 0.8rem;
+  margin-bottom: 1.2rem;
+}
+
+.nutrition-workspace h3 {
+  font-size: 1.2rem;
+  font-weight: 650;
+  letter-spacing: -0.035em;
+}
+
+.nutrition-units {
+  display: flex;
+  padding: 0.15rem;
+  border: 1px solid var(--nutrition-line);
+  border-radius: 0.5rem;
+  background: var(--nutrition-sheet);
+  font-size: 0.79rem;
+}
+
+.nutrition-units span {
+  display: block;
+  min-width: 2.8rem;
+  padding: 0.35rem 0.55rem;
+  border-radius: 0.32rem;
+  text-align: center;
+  cursor: pointer;
+}
+
+.nutrition-units input:checked + span {
+  background: var(--nutrition-action);
+  color: #fff;
+  font-weight: 650;
+}
+
+.nutrition-method {
+  width: fit-content;
+  max-width: 100%;
+  margin-bottom: 1rem;
+}
+
+.nutrition-method span {
+  padding: 0.55rem 0.8rem;
+}
+
+.nutrition-workspace[data-method='reel'] {
+  align-items: start;
+}
+
+.nutrition-workspace[data-method='reel'] .nutrition-calories {
+  grid-template-columns: 1fr;
+}
+
+.nutrition-reel-helper {
+  margin-top: 0.45rem;
+}
+
+.nutrition-fields {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 0.85rem 0.75rem;
+}
+
+.nutrition-field {
+  display: grid;
+  align-content: start;
+  gap: 0.32rem;
+  color: var(--nutrition-ink);
+  font-size: 0.84rem;
+  font-weight: 600;
+  line-height: 1.35;
+}
+
+.nutrition-wide {
+  grid-column: 1 / -1;
+}
+
+.nutrition-field select,
+.nutrition-number-input {
+  min-width: 0;
+  width: 100%;
+  height: 2.65rem;
+  border: 1px solid var(--nutrition-line);
+  border-radius: 0.48rem;
+  background: var(--nutrition-panel);
+  font-size: 0.95rem;
+  font-weight: 450;
+}
+
+.nutrition-field select {
+  padding-inline: 0.6rem;
+}
+
+.nutrition-number-input {
+  display: flex;
+  align-items: center;
+}
+
+.nutrition-number-input input {
+  min-width: 0;
+  width: 100%;
+  height: 100%;
+  padding-left: 0.7rem;
+  font-variant-numeric: tabular-nums;
+  outline: none;
+}
+
+.nutrition-number-input > span {
+  padding-inline: 0.5rem 0.7rem;
+  color: var(--nutrition-muted);
+  font-size: 0.8rem;
+}
+
+.nutrition-helper {
+  margin-top: 0.16rem;
+  color: var(--nutrition-muted);
+  font-size: 0.77rem;
+  font-weight: 400;
+  line-height: 1.45;
+}
+
+.nutrition-calculate {
+  width: 100%;
+  min-height: 2.8rem;
+  margin-top: 1.2rem;
+  border-radius: 0.5rem;
+  background: var(--nutrition-action);
+  color: #fff;
+  font-size: 0.92rem;
+  font-weight: 650;
+  cursor: pointer;
+}
+
+.nutrition-calculate:hover {
+  background: color-mix(in srgb, var(--nutrition-action), black 16%);
+}
+
+.nutrition-lab :is(button, select, summary, a):focus-visible,
+.nutrition-units input:focus-visible + span,
+.nutrition-number-input:focus-within {
+  outline: 2px solid var(--nutrition-ink);
+  outline-offset: 2px;
+}
+
+.nutrition-results {
+  border-color: var(--nutrition-result-line);
+  background: var(--nutrition-result);
+  color: var(--nutrition-result-text);
+}
+
+.nutrition-result-state {
+  padding: 0.26rem 0.55rem;
+  border: 1px solid var(--nutrition-result-line);
+  border-radius: 0.35rem;
+  color: var(--nutrition-result-muted);
+  font-size: 0.77rem;
+}
+
+.nutrition-calories {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  margin: 1.7rem 0 0;
+}
+
+.nutrition-calories > div + div {
+  padding-left: clamp(0.55rem, 2.5vw, 1.4rem);
+  border-left: 1px solid var(--nutrition-result-line);
+}
+
+.nutrition-calories dt,
+.nutrition-calories dd span {
+  color: var(--nutrition-result-muted);
+  font-size: 0.83rem;
+  line-height: 1.35;
+}
+
+.nutrition-calories dd {
+  margin-top: 0.35rem;
+}
+
+.nutrition-calories dd strong {
+  display: block;
+  font-size: clamp(1.8rem, 5.25vw, 3.95rem);
+  font-variant-numeric: tabular-nums;
+  font-weight: 650;
+  letter-spacing: -0.07em;
+  line-height: 1.03;
+}
+
+.nutrition-calories > div:first-child strong {
+  color: var(--nutrition-protein);
+}
+
+.nutrition-baseline {
+  min-height: 3.2rem;
+  margin: 1.2rem 0 1.35rem;
+  color: var(--nutrition-result-muted);
+  font-size: 0.84rem;
+  line-height: 1.55;
+}
+
+.nutrition-baseline strong {
+  color: var(--nutrition-result-text);
+  font-weight: 600;
+}
+
+.nutrition-macro-bar {
+  display: flex;
+  gap: 3px;
+  height: 0.6rem;
+  margin-bottom: 0.6rem;
+  overflow: hidden;
+  border-radius: 1rem;
+}
+
+.nutrition-macro-bar span {
+  flex-basis: 0;
+}
+
+.nutrition-results [data-nutrient='protein'] {
+  background: var(--nutrition-protein);
+}
+.nutrition-results [data-nutrient='carbs'] {
+  background: var(--nutrition-carbs);
+}
+.nutrition-results [data-nutrient='fat'] {
+  background: var(--nutrition-fat);
+}
+
+.nutrition-macros {
+  width: 100%;
+  border-collapse: collapse;
+  font-size: 0.9rem;
+  font-variant-numeric: tabular-nums;
+}
+
+.nutrition-macros :is(th, td) {
+  padding-block: 0.58rem;
+  border-bottom: 1px solid var(--nutrition-result-line);
+  text-align: right;
+}
+
+.nutrition-macros th:first-child {
+  text-align: left;
+}
+
+.nutrition-macros thead th {
+  color: var(--nutrition-result-muted);
+  font-size: 0.76rem;
+  font-weight: 500;
+}
+
+.nutrition-macros tbody th {
+  font-weight: 600;
+}
+
+.nutrition-macros small {
+  color: var(--nutrition-result-muted);
+  font-size: 0.72rem;
+  font-weight: 450;
+}
+
+.nutrition-swatch {
+  display: inline-block;
+  width: 0.56rem;
+  height: 0.56rem;
+  margin-right: 0.28rem;
+  border-radius: 50%;
+}
+
+.nutrition-result-note,
+.nutrition-error {
+  margin-top: 1rem;
+  color: var(--nutrition-result-muted);
+  font-size: 0.8rem;
+  line-height: 1.5;
+}
+
+.nutrition-error {
+  color: var(--nutrition-fat);
+  font-size: 0.95rem;
+}
+
+.nutrition-footnotes {
+  display: grid;
+  gap: 0.45rem;
+  margin-top: 1.2rem;
+  color: var(--nutrition-muted);
+  font-size: 0.82rem;
+  line-height: 1.55;
+}
+
+.nutrition-footnotes summary {
+  width: fit-content;
+  color: var(--nutrition-ink);
+  font-weight: 600;
+  cursor: pointer;
+}
+
+.nutrition-footnotes details :is(p, ul) {
+  max-width: 48rem;
+  margin-top: 0.55rem;
+}
+
+.nutrition-footnotes a {
+  text-decoration: underline;
+  text-underline-offset: 0.16rem;
+}
+
+@media (max-width: 45rem) {
+  .nutrition-workspace {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  .nutrition-intro h2 {
+    text-wrap: initial;
+  }
+}

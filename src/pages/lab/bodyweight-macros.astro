@@ -1,0 +1,24 @@
+---
+import LabLayout from '@/layouts/LabLayout.astro'
+import BodyweightMacros from '@/components/nutrition/BodyweightMacros'
+
+export const prerender = true
+---
+
+<LabLayout
+  title="Bodyweight & Macros | Nutrition lab"
+  description="Estimate your daily calorie, protein, carbohydrate, and fat targets as you work toward your goal weight and after you reach it."
+  appName="Bodyweight & Macros"
+  appCategory="Nutrition"
+  ogAccent="#386647"
+>
+  <BodyweightMacros client:load />
+  <noscript>
+    <p
+      class="bg-background absolute inset-x-0 bottom-0 z-10 border-t p-4 text-center text-sm"
+    >
+      Enable JavaScript to calculate your own targets. The page shows a worked
+      example.
+    </p>
+  </noscript>
+</LabLayout>
