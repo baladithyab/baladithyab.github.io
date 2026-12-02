@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest'
 import {
   calculateNutritionTargets,
+  calculateReelTargets,
   type NutritionProfile,
 } from './bodyweight-macros'
 
@@ -125,5 +126,41 @@ describe('bodyweight and macro targets', () => {
         goalWeight: 43,
       }).error,
     ).toContain('1,200 kcal/day cutoff')
+  })
+})
+
+describe('reel formula', () => {
+  it('reproduces the reel’s 150 lb example', () => {
+    expect(calculateReelTargets(150, 'us')).toEqual({
+      belowCalorieThreshold: false,
+      targets: { calories: 1800, protein: 150, carbs: 165, fat: 60 },
+    })
+  })
+
+  it('converts kilograms to pounds before applying the formula', () => {
+    expect(calculateReelTargets(68.0388555, 'metric')).toEqual(
+      calculateReelTargets(150, 'us'),
+    )
+  })
+
+  it('rounds grams after allocating calories', () => {
+    expect(calculateReelTargets(162.5, 'us').targets).toEqual({
+      calories: 1950,
+      protein: 163,
+      carbs: 179,
+      fat: 65,
+    })
+  })
+
+  it('flags low outputs and rejects invalid weights', () => {
+    expect(calculateReelTargets(80, 'us')).toMatchObject({
+      belowCalorieThreshold: true,
+      targets: { calories: 960 },
+    })
+    for (const weight of [0, NaN, Infinity, 501]) {
+      expect(calculateReelTargets(weight, 'metric').error).toContain(
+        'goal weight',
+      )
+    }
   })
 })

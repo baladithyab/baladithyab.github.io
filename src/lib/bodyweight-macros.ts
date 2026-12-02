@@ -62,6 +62,18 @@ const energyEquations = {
 
 export const metricPerUnit = { height: 2.54, weight: 0.45359237 } as const
 export const startingAdjustment = 300
+export const reelLowCalorieThreshold = 1000
+
+const reelCaloriesPerPound = 12
+const reelProteinPerPound = 1
+const reelProteinPercent =
+  (reelProteinPerPound * 4 * 100) / reelCaloriesPerPound
+
+export const reelMacroSplit = {
+  protein: reelProteinPercent,
+  carbs: 100 - 30 - reelProteinPercent,
+  fat: 30,
+}
 
 function dailyTargets(calories: number, split: MacroSplit) {
   const { protein, carbs, fat } = macroSplits[split]
@@ -77,6 +89,33 @@ function dailyTargets(calories: number, split: MacroSplit) {
 
 function inRange(value: number, min: number, max: number) {
   return Number.isFinite(value) && value >= min && value <= max
+}
+
+export function calculateReelTargets(goalWeight: number, units: Units) {
+  const goalKg = units === 'us' ? goalWeight * metricPerUnit.weight : goalWeight
+  if (!inRange(goalKg, 25, 500)) {
+    return {
+      error:
+        'Enter a goal weight between 25 and 500 kg (about 55.1 to 1,102.3 lb).',
+    } as const
+  }
+
+  const goalPounds =
+    units === 'us' ? goalWeight : goalWeight / metricPerUnit.weight
+  const calories = goalPounds * reelCaloriesPerPound
+  const protein = goalPounds * reelProteinPerPound
+  const fatCalories = (calories * reelMacroSplit.fat) / 100
+  const roundedCalories = Math.round(calories)
+
+  return {
+    belowCalorieThreshold: roundedCalories < reelLowCalorieThreshold,
+    targets: {
+      calories: roundedCalories,
+      protein: Math.round(protein),
+      carbs: Math.round((calories - protein * 4 - fatCalories) / 4),
+      fat: Math.round(fatCalories / 9),
+    },
+  } as const
 }
 
 export function calculateNutritionTargets(profile: NutritionProfile) {

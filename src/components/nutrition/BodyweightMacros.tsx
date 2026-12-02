@@ -2,8 +2,11 @@ import { useRef, useState, type SubmitEvent } from 'react'
 import {
   activityLevels,
   calculateNutritionTargets,
+  calculateReelTargets,
   macroSplits,
   metricPerUnit,
+  reelLowCalorieThreshold,
+  reelMacroSplit,
   startingAdjustment,
   type MacroSplit,
   type NutritionProfile,
@@ -37,6 +40,11 @@ const nutrients = [
 ] as const
 
 const number = new Intl.NumberFormat('en-US')
+const percentage = new Intl.NumberFormat('en-US', { maximumFractionDigits: 1 })
+const methods = [
+  { id: 'adult', label: 'Adult equations' },
+  { id: 'reel', label: 'Reel formula' },
+] as const
 
 function asMetric(measurement: Measurement, kind: keyof typeof metricPerUnit) {
   const value = Number(measurement.value)
@@ -73,15 +81,39 @@ const exampleResult = calculate(example)
 export default function BodyweightMacros() {
   const [draft, setDraft] = useState(example)
   const [units, setUnits] = useState<Units>('us')
+  const [method, setMethod] = useState<(typeof methods)[number]['id']>('adult')
   const resultsHeading = useRef<HTMLHeadingElement>(null)
   const [submitted, setSubmitted] = useState({
     draft: example,
     result: exampleResult,
     isExample: true,
   })
-  const edited = submitted.draft !== draft
-  const targets = submitted.result.targets
-  const split = macroSplits[submitted.draft.split]
+  const [reelSubmission, setReelSubmission] = useState({
+    goalWeight: example.goalWeight,
+    isExample: true,
+  })
+  const reel = method === 'reel'
+  const shownWeight = reel
+    ? reelSubmission.goalWeight
+    : submitted.draft.goalWeight
+  const reelResult = reel
+    ? calculateReelTargets(Number(shownWeight.value), shownWeight.units)
+    : undefined
+  const adultTargets = reel ? undefined : submitted.result.targets
+  const daily = reel ? reelResult?.targets : adultTargets?.start
+  const dailyLabel = reel
+    ? 'Reel estimate'
+    : adultTargets?.offset === 0
+      ? 'Maintenance target'
+      : 'Starting target'
+  const goalMaintenance = adultTargets?.goal
+  const edited = reel
+    ? shownWeight !== draft.goalWeight
+    : submitted.draft !== draft
+  const isExample = reel ? reelSubmission.isExample : submitted.isExample
+  const resultError = reel ? reelResult?.error : submitted.result.error
+  const lowReelEstimate = reelResult?.belowCalorieThreshold === true
+  const split = reel ? reelMacroSplit : macroSplits[submitted.draft.split]
   const activity = activityLevels.find((level) => level.id === draft.activity)
   const weightUnit = units === 'us' ? 'lb' : 'kg'
 
@@ -91,7 +123,11 @@ export default function BodyweightMacros() {
 
   function submit(event: SubmitEvent<HTMLFormElement>) {
     event.preventDefault()
-    setSubmitted({ draft, result: calculate(draft), isExample: false })
+    if (reel) {
+      setReelSubmission({ goalWeight: draft.goalWeight, isExample: false })
+    } else {
+      setSubmitted({ draft, result: calculate(draft), isExample: false })
+    }
     if (window.matchMedia('(max-width: 45rem)').matches) {
       resultsHeading.current?.scrollIntoView({ block: 'start' })
     }
@@ -127,11 +163,7 @@ export default function BodyweightMacros() {
     )
   }
 
-  const goalWeight = showMeasurement(
-    submitted.draft.goalWeight,
-    units,
-    'weight',
-  )
+  const goalWeight = showMeasurement(shownWeight, units, 'weight')
 
   return (
     <div className="nutrition-lab">
@@ -139,12 +171,39 @@ export default function BodyweightMacros() {
         <header className="nutrition-intro">
           <h2>Plan for your goal weight</h2>
           <p>
-            Estimate the calories and macros you need today and what may change
-            when you reach your goal.
+            Estimate daily calories and macros with adult energy equations or
+            Michael Trotter’s goal-weight shortcut.
           </p>
         </header>
 
-        <div className="nutrition-workspace">
+        <fieldset className="nutrition-units nutrition-method">
+          <legend className="sr-only">Calculation method</legend>
+          {methods.map(({ id, label }) => (
+            <label key={id}>
+              <input
+                type="radio"
+                className="sr-only"
+                name="nutrition-method"
+                checked={method === id}
+                onChange={() => {
+                  setMethod(id)
+                  if (
+                    id === 'reel' &&
+                    draft.goalWeight !== reelSubmission.goalWeight
+                  ) {
+                    setReelSubmission({
+                      goalWeight: draft.goalWeight,
+                      isExample: false,
+                    })
+                  }
+                }}
+              />
+              <span>{label}</span>
+            </label>
+          ))}
+        </fieldset>
+
+        <div className="nutrition-workspace" data-method={method}>
           <form
             className="nutrition-profile"
             onSubmit={submit}
@@ -152,7 +211,9 @@ export default function BodyweightMacros() {
             aria-labelledby="nutrition-profile-title"
           >
             <div className="nutrition-profile-heading">
-              <h3 id="nutrition-profile-title">Your profile</h3>
+              <h3 id="nutrition-profile-title">
+                {reel ? 'Your goal' : 'Your profile'}
+              </h3>
               <fieldset className="nutrition-units">
                 <legend className="sr-only">Measurement units</legend>
                 {(['us', 'metric'] as const).map((option) => (
@@ -170,81 +231,97 @@ export default function BodyweightMacros() {
               </fieldset>
             </div>
 
-            <div className="nutrition-fields">
-              <label className="nutrition-field">
-                <span>Age</span>
-                <span className="nutrition-number-input">
-                  <input
-                    type="number"
-                    min="19"
-                    max="120"
-                    required
-                    aria-label="Age in years"
-                    value={draft.age}
-                    onChange={(event) => update('age', event.target.value)}
-                  />
-                  <span aria-hidden="true">yr</span>
-                </span>
-              </label>
-              <label className="nutrition-field">
-                <span>Sex used in equation</span>
-                <select
-                  value={draft.sex}
-                  onChange={(event) =>
-                    update('sex', event.target.value as Draft['sex'])
-                  }
-                >
-                  <option value="female">Female</option>
-                  <option value="male">Male</option>
-                </select>
-              </label>
+            {reel ? (
+              <>
+                {measurementField('goalWeight', 'Goal weight')}
+                <p className="nutrition-helper nutrition-reel-helper">
+                  The reel uses goal weight alone. Metric entries are converted
+                  to pounds before calculation.
+                </p>
+              </>
+            ) : (
+              <div className="nutrition-fields">
+                <label className="nutrition-field">
+                  <span>Age</span>
+                  <span className="nutrition-number-input">
+                    <input
+                      type="number"
+                      min="19"
+                      max="120"
+                      required
+                      aria-label="Age in years"
+                      value={draft.age}
+                      onChange={(event) => update('age', event.target.value)}
+                    />
+                    <span aria-hidden="true">yr</span>
+                  </span>
+                </label>
+                <label className="nutrition-field">
+                  <span>Sex used in equation</span>
+                  <select
+                    value={draft.sex}
+                    onChange={(event) =>
+                      update('sex', event.target.value as Draft['sex'])
+                    }
+                  >
+                    <option value="female">Female</option>
+                    <option value="male">Male</option>
+                  </select>
+                </label>
 
-              <div className="nutrition-wide">
-                {measurementField('height', 'Height')}
-                {units === 'us' && (
-                  <p className="nutrition-helper" id="nutrition-height-help">
-                    Enter total inches. For example, 5 ft 10 in is 70 in.
-                  </p>
-                )}
+                <div className="nutrition-wide">
+                  {measurementField('height', 'Height')}
+                  {units === 'us' && (
+                    <p className="nutrition-helper" id="nutrition-height-help">
+                      Enter total inches. For example, 5 ft 10 in is 70 in.
+                    </p>
+                  )}
+                </div>
+                {measurementField('currentWeight', 'Current weight')}
+                {measurementField('goalWeight', 'Goal weight')}
+
+                <label className="nutrition-field nutrition-wide">
+                  <span>Daily activity</span>
+                  <select
+                    aria-describedby="nutrition-activity-help"
+                    value={draft.activity}
+                    onChange={(event) =>
+                      update(
+                        'activity',
+                        event.target.value as Draft['activity'],
+                      )
+                    }
+                  >
+                    {activityLevels.map((level) => (
+                      <option key={level.id} value={level.id}>
+                        {level.label}
+                      </option>
+                    ))}
+                  </select>
+                  <span
+                    className="nutrition-helper"
+                    id="nutrition-activity-help"
+                  >
+                    {activity?.detail}
+                  </span>
+                </label>
+                <label className="nutrition-field nutrition-wide">
+                  <span>Macro split</span>
+                  <select
+                    value={draft.split}
+                    onChange={(event) =>
+                      update('split', event.target.value as MacroSplit)
+                    }
+                  >
+                    {Object.entries(macroSplits).map(([key, option]) => (
+                      <option key={key} value={key}>
+                        {option.label} · {option.protein}% protein
+                      </option>
+                    ))}
+                  </select>
+                </label>
               </div>
-              {measurementField('currentWeight', 'Current weight')}
-              {measurementField('goalWeight', 'Goal weight')}
-
-              <label className="nutrition-field nutrition-wide">
-                <span>Daily activity</span>
-                <select
-                  aria-describedby="nutrition-activity-help"
-                  value={draft.activity}
-                  onChange={(event) =>
-                    update('activity', event.target.value as Draft['activity'])
-                  }
-                >
-                  {activityLevels.map((level) => (
-                    <option key={level.id} value={level.id}>
-                      {level.label}
-                    </option>
-                  ))}
-                </select>
-                <span className="nutrition-helper" id="nutrition-activity-help">
-                  {activity?.detail}
-                </span>
-              </label>
-              <label className="nutrition-field nutrition-wide">
-                <span>Macro split</span>
-                <select
-                  value={draft.split}
-                  onChange={(event) =>
-                    update('split', event.target.value as MacroSplit)
-                  }
-                >
-                  {Object.entries(macroSplits).map(([key, option]) => (
-                    <option key={key} value={key}>
-                      {option.label} · {option.protein}% protein
-                    </option>
-                  ))}
-                </select>
-              </label>
-            </div>
+            )}
 
             <button type="submit" className="nutrition-calculate">
               Calculate targets
@@ -262,55 +339,71 @@ export default function BodyweightMacros() {
               <span className="nutrition-result-state">
                 {edited
                   ? 'Inputs changed'
-                  : submitted.isExample
+                  : isExample
                     ? 'Worked example'
-                    : targets
+                    : daily
                       ? `${number.format(Number(goalWeight))} ${weightUnit} goal`
-                      : 'Check profile'}
+                      : reel
+                        ? 'Check goal weight'
+                        : 'Check profile'}
               </span>
             </div>
 
             <p className="sr-only" role="status">
               {edited
                 ? 'Calculate targets to update the results.'
-                : targets
-                  ? `Starting target ${number.format(targets.start.calories)} calories per day. At goal weight, ${number.format(targets.goal.calories)} calories per day.`
+                : daily
+                  ? `${dailyLabel} ${number.format(daily.calories)} calories per day.${goalMaintenance ? ` At goal weight, ${number.format(goalMaintenance.calories)} calories per day.` : ''}${lowReelEstimate ? ' This estimate is below the NIH Body Weight Planner’s minimum.' : ''}`
                   : ''}
             </p>
-            {targets ? (
+            {daily ? (
               <>
                 <dl className="nutrition-calories">
                   <div>
-                    <dt>
-                      {targets.offset === 0
-                        ? 'Maintenance target'
-                        : 'Starting target'}
-                    </dt>
+                    <dt>{dailyLabel}</dt>
                     <dd>
-                      <strong>{number.format(targets.start.calories)}</strong>{' '}
+                      <strong>{number.format(daily.calories)}</strong>{' '}
                       <span>kcal/day</span>
                     </dd>
                   </div>
-                  <div>
-                    <dt>Maintenance at goal</dt>
-                    <dd>
-                      <strong>{number.format(targets.goal.calories)}</strong>{' '}
-                      <span>kcal/day</span>
-                    </dd>
-                  </div>
+                  {goalMaintenance && (
+                    <div>
+                      <dt>Maintenance at goal</dt>
+                      <dd>
+                        <strong>
+                          {number.format(goalMaintenance.calories)}
+                        </strong>{' '}
+                        <span>kcal/day</span>
+                      </dd>
+                    </div>
+                  )}
                 </dl>
-                <p className="nutrition-baseline">
-                  Estimated maintenance today is{' '}
-                  <strong>
-                    {number.format(targets.currentMaintenance)} kcal/day.
-                  </strong>{' '}
-                  {targets.offset < 0 &&
-                    `Start ${startingAdjustment} kcal/day below that estimate to work toward a lower weight.`}
-                  {targets.offset > 0 &&
-                    `Start ${startingAdjustment} kcal/day above that estimate to work toward a higher weight.`}
-                  {targets.offset === 0 &&
-                    'Your goal weight is effectively your current weight.'}
-                </p>
+                {adultTargets ? (
+                  <p className="nutrition-baseline">
+                    Estimated maintenance today is{' '}
+                    <strong>
+                      {number.format(adultTargets.currentMaintenance)} kcal/day.
+                    </strong>{' '}
+                    {adultTargets.offset < 0 &&
+                      `Start ${startingAdjustment} kcal/day below that estimate to work toward a lower weight.`}
+                    {adultTargets.offset > 0 &&
+                      `Start ${startingAdjustment} kcal/day above that estimate to work toward a higher weight.`}
+                    {adultTargets.offset === 0 &&
+                      'Your goal weight is effectively your current weight.'}
+                  </p>
+                ) : (
+                  <p
+                    className={
+                      lowReelEstimate
+                        ? 'nutrition-baseline nutrition-error'
+                        : 'nutrition-baseline'
+                    }
+                  >
+                    {lowReelEstimate
+                      ? `This result is below the NIH Body Weight Planner’s ${number.format(reelLowCalorieThreshold)} kcal/day minimum. Use the adult equations for an estimate based on your profile.`
+                      : 'The reel gives a single daily intake for body recomposition. Use the adult equations for estimates based on your profile and activity.'}
+                  </p>
+                )}
 
                 <div className="nutrition-macro-bar" aria-hidden="true">
                   {nutrients.map(({ key }) => (
@@ -329,8 +422,8 @@ export default function BodyweightMacros() {
                   <thead>
                     <tr>
                       <th scope="col">Macro split</th>
-                      <th scope="col">Starting</th>
-                      <th scope="col">At goal</th>
+                      <th scope="col">{reel ? 'Daily grams' : 'Starting'}</th>
+                      {goalMaintenance && <th scope="col">At goal</th>}
                     </tr>
                   </thead>
                   <tbody>
@@ -342,25 +435,33 @@ export default function BodyweightMacros() {
                             data-nutrient={key}
                             aria-hidden="true"
                           />{' '}
-                          {label} <small>{split[key]}%</small>
+                          {label}{' '}
+                          <small>{percentage.format(split[key])}%</small>
                         </th>
                         <td>
-                          {number.format(targets.start[key])} <small>g</small>
+                          {number.format(daily[key])} <small>g</small>
                         </td>
-                        <td>
-                          {number.format(targets.goal[key])} <small>g</small>
-                        </td>
+                        {goalMaintenance && (
+                          <td>
+                            {number.format(goalMaintenance[key])}{' '}
+                            <small>g</small>
+                          </td>
+                        )}
                       </tr>
                     ))}
                   </tbody>
                 </table>
-                <p className="nutrition-result-note">
-                  {edited
-                    ? 'Showing the previous calculation. Calculate again to use your changes.'
-                    : submitted.isExample
-                      ? 'Replace the example profile with your own numbers to calculate your targets.'
-                      : 'Use these estimates as a starting point and check them against your weight trend over time.'}
-                </p>
+                {(!reel || edited || isExample) && (
+                  <p className="nutrition-result-note">
+                    {edited
+                      ? 'Showing the previous calculation. Calculate again to use your changes.'
+                      : isExample
+                        ? reel
+                          ? 'Enter your own goal weight to try the formula.'
+                          : 'Replace the example profile with your own numbers to calculate your targets.'
+                        : 'Use these estimates as a starting point and check them against your weight trend over time.'}
+                  </p>
+                )}
               </>
             ) : edited ? (
               <p className="nutrition-result-note">
@@ -368,7 +469,7 @@ export default function BodyweightMacros() {
               </p>
             ) : (
               <p className="nutrition-error" role="alert">
-                {submitted.result.error}
+                {resultError}
               </p>
             )}
           </section>
@@ -386,11 +487,23 @@ export default function BodyweightMacros() {
               Body Weight Planner.
             </p>
             <p>
-              Both macro splits fit adult reference ranges. Protein and carbs
-              use 4 kcal/g, and fat uses 9 kcal/g. We round calories to the
-              nearest 10 and each macro to the nearest gram.
+              The adult equation mode uses macro splits within adult reference
+              ranges and rounds calories to the nearest 10. Protein and carbs
+              use 4 kcal/g, and fat uses 9 kcal/g in both modes.
+            </p>
+            <p>
+              The reel multiplies goal weight in pounds by 12 for calories and
+              assigns 1 g of protein per pound. Fat gets 30% of calories, and
+              carbs get the rest. For a 150 lb goal, that gives 1,800 kcal, 150
+              g of protein, 60 g of fat, and 165 g of carbs. We round the reel’s
+              calories and each macro to whole numbers.
             </p>
             <ul>
+              <li>
+                <a href="https://www.instagram.com/reel/DgZDx5ERcFN/">
+                  Michael Trotter’s body recomposition reel
+                </a>
+              </li>
               <li>
                 <a href="https://www.canada.ca/en/health-canada/services/food-nutrition/healthy-eating/dietary-reference-intakes/tables/equations-estimate-energy-requirement.html">
                   Energy equations and activity levels

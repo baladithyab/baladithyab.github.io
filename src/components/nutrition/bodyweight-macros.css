@@ -120,6 +120,28 @@
   font-weight: 650;
 }
 
+.nutrition-method {
+  width: fit-content;
+  max-width: 100%;
+  margin-bottom: 1rem;
+}
+
+.nutrition-method span {
+  padding: 0.55rem 0.8rem;
+}
+
+.nutrition-workspace[data-method='reel'] {
+  align-items: start;
+}
+
+.nutrition-workspace[data-method='reel'] .nutrition-calories {
+  grid-template-columns: 1fr;
+}
+
+.nutrition-reel-helper {
+  margin-top: 0.45rem;
+}
+
 .nutrition-fields {
   display: grid;
   grid-template-columns: repeat(2, minmax(0, 1fr));
