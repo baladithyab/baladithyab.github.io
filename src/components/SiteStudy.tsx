@@ -41,6 +41,7 @@ import SiteStudyPropertyReport, {
   propertyReportKey,
 } from './SiteStudyPropertyReport'
 import './site-study.css'
+import './site-study-distress.css'
 
 const whole = new Intl.NumberFormat('en-US', { maximumFractionDigits: 0 })
 const estimatedCount = (value: number) =>
@@ -577,6 +578,14 @@ export default function SiteStudy() {
 
   return (
     <section className="site-study" data-map-expanded={mapExpanded}>
+      <nav className="distress-mode-nav" aria-label="Real estate lab modes">
+        <a href="/lab/real-estate-due-diligence/" aria-current="page">
+          San José map & due diligence
+        </a>
+        <a href="/lab/real-estate-due-diligence/distress/">
+          All-U.S. distress radar
+        </a>
+      </nav>
       <div className="study-board">
         <div className="study-map" ref={frame}>
           <canvas ref={base} aria-hidden="true" />

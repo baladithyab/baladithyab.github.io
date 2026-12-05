@@ -25,6 +25,7 @@
     "astro": "astro",
     "test": "vitest run",
     "test:worker": "node src/scripts/smoke-worker.mts",
+    "test:distress": "node src/scripts/smoke-distress.mts",
     "test:watch": "vitest",
     "test:coverage": "vitest run --coverage"
   },

@@ -47,6 +47,20 @@ Inside the **Underwrite** sub-tab, buyers and investors can model monthly PITI +
 
 **Save report for 24 hours** retains up to eight point-in-time snapshots in `localStorage` so reopening skips public-record lookups and expires automatically after 24 hours.
 
+## All-U.S. Distress Radar
+
+Open **All-U.S. distress radar** in the lab mode navigation (`/lab/real-estate-due-diligence/distress/`). Inspired by [Benjamin Cohen's foreclosure reel](https://www.instagram.com/reel/Dgi7rp5Twd_/), the separate nationwide workbench pairs an interactive pan-and-zoom U.S. map with automated SEC EDGAR CMBS collection without changing the San José-only drive-time model.
+
+- **Explore any U.S. location:** Pan and zoom across all U.S. land (contiguous 48, Alaska, Hawaii) on the slippy Web Mercator map (CARTO Positron light / Dark Matter dark tiles) or search any U.S. state, county, city, ZIP code, or street address via Photon + built-in U.S. state bounds. Switch the ledger between **Map area** (live viewport filtering) and **All U.S.**, click map clusters to zoom in, or click pins to preview and jump to ledger records.
+- **Automated SEC CMBS collection (`/api/lab/real-estate-due-diligence/distress-sec`):** Automatically queries [SEC EDGAR EFTS](https://www.sec.gov/edgar/search/) for recent Form ABS-EE commercial mortgage filings, resolves each trust's EX-102 asset-data XML on the Cloudflare Worker (with a pure-TypeScript XML parser and 24-hour Edge Cache per trust), screens qualifying loans across the U.S. (Multifamily `MF` by default, with an optional **All commercial** toggle), and batch-geocodes addresses via the keyless [U.S. Census Geocoder](https://geocoding.geo.census.gov/geocoder/) (with 5-digit ZIP centroid fallback). Users can also paste any `sec.gov/Archives/edgar/data/...` filing or EX-102 URL for direct server-side scanning, or upload a local EX-102 XML file (up to 20 MB) as an offline fallback. Payment codes 1, 2, 3 and 5 flag delinquency; a reported special-servicer transfer later than a reported return (or with no reported return), or physical occupancy strictly below 80%, flags a watch-list signal. Zero-balance notes are excluded.
+- **Foreclosure notices:** County lookup links adapt automatically to the searched or visible U.S. area, linking directly to the [Santa Clara County Clerk-Recorder](https://clerkrecorder.sccgov.org/home), [Harris County notice search](https://www.cclerk.hctx.net/Applications/WebSearch/FRCL_R.aspx), or a targeted official county-recorder discovery query anywhere in the U.S.
+- **Bank-owned / REO:** Discover lender sale records, recorded deeds and [HUD multifamily sales](https://www.hud.gov/helping-americans/mf-properties-list). Manual foreclosure and REO records accept any U.S. city/state and are geocoded onto the map automatically when available.
+- Review and filter records by category or text, jump between map pins and ledger cards, remove records, or export the visible ledger as CSV (including coordinates, ZIP, county, and trust metadata).
+
+**Coverage:** Automated SEC collection scans recent public Form ABS-EE trusts in paginated batches (6 trusts per batch, rate-limited and edge-cached), not every active CMBS or bank loan. County foreclosure and lender REO workflows remain source-verified manual entries (no generalized county scraper). No matches do not prove absence. The optional [cmbs.news screener](https://cmbs.news/screener/) opens externally; its [data-license terms](https://cmbs.news/developers/) restrict republication. The [SEC XML specification](https://www.sec.gov/files/info/edgar/specifications/absxml.htm) documents the asset-data layout. The parser does not extract personal borrower or tenant fields; verify title, cancellation, sale date and current availability before acting.
+
+After `bun run build`, run `bun run test:distress` with a Playwright Chromium installation to exercise the built preview against automated SEC API fixtures, interactive U.S. map panning/searching, local XML fallback, and manual evidence.
+
 ---
 
 ## Research Synthesis: Five `@noi.cre` Reels + `realestate-dd` Cloudflare Architecture
