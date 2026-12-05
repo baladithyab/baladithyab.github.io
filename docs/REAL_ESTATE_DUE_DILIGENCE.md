@@ -47,6 +47,20 @@ Inside the **Underwrite** sub-tab, buyers and investors can model monthly PITI +
 
 **Save report for 24 hours** retains up to eight point-in-time snapshots in `localStorage` so reopening skips public-record lookups and expires automatically after 24 hours.
 
+## Multifamily Distress Radar
+
+Open **Distress radar** in the lab mode navigation (`/lab/real-estate-due-diligence/distress/`). Inspired by [Benjamin Cohen's foreclosure reel](https://www.instagram.com/reel/Dgi7rp5Twd_/), the separate U.S. market workbench screens dated public-record observations without changing the San José-only drive-time model.
+
+- Set a city and state (San José and Houston presets). The screen matches the reported city/state, not an implied metropolitan boundary.
+- **CMBS:** Use [SEC EDGAR](https://www.sec.gov/edgar/search/) to find ABS-EE/ABS-EE/A commercial mortgage filings. Download an EX-102 XML asset-data file (maximum 20 MB) and enter its original EDGAR URL. The browser parses the CMBS namespace, selects multifamily (`MF`) collateral in the chosen city/state, and screens nonzero or unknown-balance loans. Payment codes 1, 2, 3 and 5 flag delinquency; a reported special-servicer transfer later than a reported return (or with no reported return), or physical occupancy strictly below 80%, flags a watch-list signal. Delinquency takes precedence while all observed signals remain visible. Occupancy is a reported property-level fraction, not current data; the financials end date is displayed when available. Reported loan balance is not allocated across multiple collateral properties. Originator and primary servicer are separate from current lender.
+- **Foreclosure notices:** Open the [Santa Clara County Clerk-Recorder](https://clerkrecorder.sccgov.org/home), [Harris County notice search](https://www.cclerk.hctx.net/Applications/WebSearch/FRCL_R.aspx), or a discovery query for the actual property county's official source. Transcribe a notice with its date, property address, record reference and HTTPS source.
+- **Bank-owned / REO:** Discover lender sale records, recorded deeds and [HUD multifamily sales](https://www.hud.gov/helping-americans/mf-properties-list). Record ownership evidence only when supported by the underlying source; an auction notice or news article alone does not establish present ownership. Unknown unit counts, lender and balances stay unknown. User-entered evidence is not verified by the app.
+- Review and filter records by category or property/lender text; open the original source or address map; remove records or export the visible ledger as CSV. Multiple filings or collateral entries may concern the same loan or property, so balances must not be summed. Data is held in the browser page session only; export before navigating away.
+
+**Coverage:** This is an evidence workbench, not a live nationwide distress database. County and lender workflows are manual (no generalized scraper), and the SEC scan covers only the provided file, not all active CMBS or bank loans. No matches do not prove absence. The optional [cmbs.news screener](https://cmbs.news/screener/) opens externally; its [data-license terms](https://cmbs.news/developers/) restrict republication, so the lab does not ingest or republish its loan feed. The [SEC XML specification](https://www.sec.gov/files/info/edgar/specifications/absxml.htm) and [public example filing](https://www.sec.gov/Archives/edgar/data/2167696/000153949726003176/exh_102.xml) document the asset-data layout. The parser does not extract personal borrower or tenant fields; verify title, cancellation, sale date and current availability before acting.
+
+After `bun run build`, run `bun run test:distress` with a Playwright Chromium installation to exercise the built preview against synthetic XML and manual evidence, without touching real property records.
+
 ---
 
 ## Research Synthesis: Five `@noi.cre` Reels + `realestate-dd` Cloudflare Architecture

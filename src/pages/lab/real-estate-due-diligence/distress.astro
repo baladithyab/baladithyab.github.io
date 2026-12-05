@@ -1,0 +1,23 @@
+---
+import LabLayout from '@/layouts/LabLayout.astro'
+import SiteStudyDistress from '@/components/SiteStudyDistress'
+
+export const prerender = true
+---
+
+<LabLayout
+  title="Distress Radar | Real Estate Due Diligence"
+  description="Screen SEC loan reports and record public foreclosure and REO evidence for multifamily properties in a U.S. market."
+  ogTag="Lab"
+  appName="Real Estate Due Diligence"
+  appCategory="Property lab"
+  appSubtitle="Multifamily distress radar"
+  noindex
+>
+  <SiteStudyDistress client:load />
+  <noscript>
+    <p class="p-6 text-sm">
+      Enable JavaScript to scan loan reports and record evidence locally.
+    </p>
+  </noscript>
+</LabLayout>

@@ -23,7 +23,7 @@ export const labs: LabEntry[] = [
     title: 'Real Estate Due Diligence',
     category: 'Maps & Property',
     summary:
-      'San José drive-time catchment workbench with live HomeHarvest listings, county parcel/zoning/hazard/crime public-record screening, and buyer underwriting.',
+      'San José drive-time and property due diligence with live listings, public-record screening, buyer underwriting, and a U.S. multifamily distress radar.',
     tags: ['Cloudflare Workers', 'GIS', 'HomeHarvest', 'Public Records'],
   },
   {
