@@ -23,7 +23,7 @@ export const labs: LabEntry[] = [
     title: 'Real Estate Due Diligence',
     category: 'Maps & Property',
     summary:
-      'San José drive-time and property due diligence with live listings, public-record screening, buyer underwriting, and a U.S. multifamily distress radar.',
+      'San José drive-time and property due diligence with live listings, public-record screening, buyer underwriting, and an interactive all-U.S. SEC CMBS distress radar.',
     tags: ['Cloudflare Workers', 'GIS', 'HomeHarvest', 'Public Records'],
   },
   {

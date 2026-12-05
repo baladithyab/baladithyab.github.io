@@ -582,7 +582,9 @@ export default function SiteStudy() {
         <a href="/lab/real-estate-due-diligence/" aria-current="page">
           San José map & due diligence
         </a>
-        <a href="/lab/real-estate-due-diligence/distress/">Distress radar</a>
+        <a href="/lab/real-estate-due-diligence/distress/">
+          All-U.S. distress radar
+        </a>
       </nav>
       <div className="study-board">
         <div className="study-map" ref={frame}>

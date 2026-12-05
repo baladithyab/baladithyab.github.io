@@ -1,19 +1,27 @@
 import { describe, expect, it } from 'vitest'
 import {
+  boundsContainPoint,
   classifyLoan,
   distressCsv,
+  findUsState,
   makeManualRecord,
   marketSources,
   matchesMarket,
+  matchesViewport,
   mergeDistressRecords,
   occupancyPercent,
   publicRecordUrl,
   recordDate,
+  scanCmbsTape,
+  statesInBounds,
   validMarket,
   type ManualRecord,
 } from './site-study-distress'
+import { matchLocalUsStates } from './site-study-us-geocoder'
 
 const market = { city: 'Houston', state: 'TX' }
+const secUrl =
+  'https://www.sec.gov/Archives/edgar/data/1776721/000188852426021759/exh_102.xml'
 const loan = {
   paymentCode: '0',
   transferDate: '',
@@ -34,7 +42,7 @@ const manual: ManualRecord = {
   lender: '',
 }
 
-describe('distress market selection', () => {
+describe('distress market and all-U.S. geographic selection', () => {
   it('matches exact cities and states without accent or case differences', () => {
     expect(
       matchesMarket(
@@ -50,6 +58,31 @@ describe('distress market selection', () => {
     expect(validMarket({ city: 'Houston', state: 'XX' })).toBe(false)
   })
 
+  it('resolves U.S. states, bounds containment, and viewport state overlap', () => {
+    expect(findUsState('tx')?.name).toBe('Texas')
+    expect(findUsState('California')?.code).toBe('CA')
+    expect(findUsState('ZZ')).toBeUndefined()
+    expect(matchLocalUsStates('flor')[0]?.state).toBe('FL')
+
+    const txBounds = findUsState('TX')!.bounds
+    expect(boundsContainPoint(txBounds, [-95.36, 29.76])).toBe(true)
+    expect(boundsContainPoint(txBounds, [-121.88, 37.33])).toBe(false)
+
+    const overlapping = statesInBounds([-96.5, 29.0, -94.5, 30.5]).map(
+      (s) => s.code,
+    )
+    expect(overlapping).toContain('TX')
+    expect(overlapping).not.toContain('CA')
+
+    const pinned = makeManualRecord(manual, market, [-95.36, 29.76], 'address')
+    expect(matchesViewport(pinned, [-96.0, 29.0, -95.0, 30.5])).toBe(true)
+    expect(matchesViewport(pinned, [-123.0, 36.5, -121.0, 38.0])).toBe(false)
+
+    const unpinned = makeManualRecord(manual, market, null, null)
+    expect(matchesViewport(unpinned, [-96.0, 29.0, -95.0, 30.5])).toBe(true)
+    expect(matchesViewport(unpinned, [-123.0, 36.5, -121.0, 38.0])).toBe(false)
+  })
+
   it('distinguishes known county portals from discovery links', () => {
     expect(marketSources(market).county).toContain('cclerk.hctx.net')
     expect(marketSources({ city: 'San Jose', state: 'CA' }).county).toContain(
@@ -61,7 +94,7 @@ describe('distress market selection', () => {
   })
 })
 
-describe('SEC loan classification', () => {
+describe('SEC loan classification and pure-TS XML parsing', () => {
   it.each(['1', '2', '3', '5'])(
     'flags delinquent payment code %s',
     (paymentCode) => {
@@ -131,6 +164,77 @@ describe('SEC loan classification', () => {
     })
     expect(classifyLoan({ ...distressed, balance: 0 })).toBeNull()
   })
+
+  it('parses SEC CMBS EX-102 XML across all U.S. states without DOMParser', () => {
+    const xml = `<?xml version="1.0" encoding="UTF-8"?>
+<cmbs:assetData xmlns:cmbs="http://www.sec.gov/edgar/document/absee/cmbs/assetdata">
+  <cmbs:assets>
+    <cmbs:assetNumber>11</cmbs:assetNumber>
+    <cmbs:reportingPeriodEndDate>11-12-2026</cmbs:reportingPeriodEndDate>
+    <cmbs:maturityDate>06-01-2027</cmbs:maturityDate>
+    <cmbs:originatorName>Bank &amp; Trust</cmbs:originatorName>
+    <cmbs:primaryServicerName>Servicer Co</cmbs:primaryServicerName>
+    <cmbs:reportPeriodEndActualBalanceAmount>9500000</cmbs:reportPeriodEndActualBalanceAmount>
+    <cmbs:paymentStatusLoanCode>3</cmbs:paymentStatusLoanCode>
+    <cmbs:property>
+      <cmbs:propertyName>Sunset &amp; Palms</cmbs:propertyName>
+      <cmbs:propertyAddress>100 Main St</cmbs:propertyAddress>
+      <cmbs:propertyCity>Phoenix</cmbs:propertyCity>
+      <cmbs:propertyState>AZ</cmbs:propertyState>
+      <cmbs:propertyZip>85004-1234</cmbs:propertyZip>
+      <cmbs:propertyCounty>Maricopa</cmbs:propertyCounty>
+      <cmbs:propertyTypeCode>MF</cmbs:propertyTypeCode>
+      <cmbs:unitsBedsRoomsNumber>120</cmbs:unitsBedsRoomsNumber>
+      <cmbs:mostRecentPhysicalOccupancyPercentage>0.74</cmbs:mostRecentPhysicalOccupancyPercentage>
+    </cmbs:property>
+  </cmbs:assets>
+  <cmbs:assets>
+    <cmbs:assetNumber>12</cmbs:assetNumber>
+    <cmbs:reportingPeriodEndDate>11-12-2026</cmbs:reportingPeriodEndDate>
+    <cmbs:reportPeriodEndActualBalanceAmount>4000000</cmbs:reportPeriodEndActualBalanceAmount>
+    <cmbs:paymentStatusLoanCode>2</cmbs:paymentStatusLoanCode>
+    <cmbs:property>
+      <cmbs:propertyName>Plaza Retail</cmbs:propertyName>
+      <cmbs:propertyAddress>200 Market St</cmbs:propertyAddress>
+      <cmbs:propertyCity>Houston</cmbs:propertyCity>
+      <cmbs:propertyState>TX</cmbs:propertyState>
+      <cmbs:propertyTypeCode>RT</cmbs:propertyTypeCode>
+    </cmbs:property>
+  </cmbs:assets>
+</cmbs:assetData>`
+
+    const mfOnly = scanCmbsTape(xml, null, secUrl, {
+      propertyScope: 'mf',
+      trustName: 'Example Trust 2026-C1',
+    })
+    expect(mfOnly.assets).toBe(2)
+    expect(mfOnly.records).toHaveLength(1)
+    expect(mfOnly.records[0]).toMatchObject({
+      name: 'Sunset & Palms',
+      city: 'Phoenix',
+      state: 'AZ',
+      zip: '85004',
+      county: 'Maricopa',
+      propertyType: 'MF',
+      trustName: 'Example Trust 2026-C1',
+      maturityDate: '2027-06-01',
+      originator: 'Bank & Trust',
+      units: 120,
+      kind: 'delinquent',
+    })
+
+    const allCommercial = scanCmbsTape(xml, null, secUrl, {
+      propertyScope: 'all',
+    })
+    expect(allCommercial.records).toHaveLength(2)
+
+    expect(() =>
+      scanCmbsTape('<!DOCTYPE foo><assetData/>', null, secUrl),
+    ).toThrow(/entity declaration/i)
+    expect(() => scanCmbsTape('<assetData/>', null, secUrl)).toThrow(
+      /valid SEC CMBS EX-102/i,
+    )
+  })
 })
 
 describe('record provenance and export', () => {
@@ -190,6 +294,8 @@ describe('record provenance and export', () => {
     const record = makeManualRecord(
       { ...manual, name: '=1+1', lender: 'Bank, "Example"' },
       market,
+      [-95.36, 29.76],
+      'address',
     )
     const next = makeManualRecord({ ...manual, date: '2026-10-02' }, market)
     expect(mergeDistressRecords([record], [record, next])).toEqual([
@@ -200,5 +306,6 @@ describe('record provenance and export', () => {
     expect(csv).toContain('"\'=1+1"')
     expect(csv).toContain('"Bank, ""Example"""')
     expect(csv).toContain('"https://county.example/notice/1"')
+    expect(csv).toContain('"29.76","-95.36"')
   })
 })
